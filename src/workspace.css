@@ -124,3 +124,12 @@ main[data-page=guide]>.panel,main[data-page=notes]>.panel { border-top: 4px soli
  .skill-next { padding: 12px; }
 }
 @media(prefers-reduced-motion:reduce) { .skill-next:hover { transform: none; } }
+.page-heading > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.skill-next > span,
+.evidence-grid > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,4 @@
-import { tx } from "./locale";
+import { tx,registerEnglishEntries } from "./locale";
 import { useState, type ReactNode, type AnchorHTMLAttributes } from "react";
 import { ChevronDown, ArrowUpLeft, Check, Clock, ExternalLink, Trash2 } from "lucide-react";
 import { useStore } from "./store";
@@ -7,11 +7,12 @@ import { weeks, type Activity, type Track } from "./content";
 import LessonContent from "./lesson-loader";
 import { TrackMark, trackTones } from "./ui";
 export const tracks: Record<Track, string> = {
-  backend: "برنامه‌نویسی و Backend",
-  ai: "هوش مصنوعی و ML",
-  systems: "معماری و GPU",
-  project: "پروژه و مرور"
+  backend: "Python و Backend Engineering",
+  ai: "مهندسی نرم‌افزار با AI",
+  systems: "معماری و عملیات Backend",
+  project: "StudioFlow و آمادگی شغلی"
 };
+registerEnglishEntries([[tracks.backend,"Python and backend engineering"],[tracks.ai,"AI-assisted software engineering"],[tracks.systems,"Backend architecture and operations"],[tracks.project,"StudioFlow and job readiness"]]);
 export const allActivities = () => weeks.flatMap(w => w.activities);
 export function Tag({
   track
@@ -68,7 +69,7 @@ export function ActivityRow({
   } = useStore();
   const done = state.activities[a.id]?.status === "done";
   const [guideOpen, setGuideOpen] = useState(false);
-  return <div data-tone={trackTones[a.track]} className={"activity-row " + (done ? "completed" : "")}><button className="check-circle" aria-label={tx((done ? "برگرداندن " : "تکمیل ") + a.title)} aria-pressed={done} onClick={() => update(s => ({
+  return <div data-testid={"activity-row-" + a.id} data-tone={trackTones[a.track]} className={"activity-row " + (done ? "completed" : "")}><button className="check-circle" aria-label={tx((done ? "برگرداندن " : "تکمیل ") + a.title)} aria-pressed={done} onClick={() => update(s => ({
       ...s,
       lastActivity: a.id,
       activities: {

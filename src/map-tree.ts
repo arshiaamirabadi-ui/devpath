@@ -1,14 +1,14 @@
 import {nodes,type GraphNode} from './graph';
-import {type Track} from './content';
+import {skills,projects,type Track} from './content';
+import {registerEnglishEntries} from './locale';
 export const TREE_W=320,TREE_H=108,TREE_STEP=172;
 export interface TreeGroup {id:string;title:string;x:number;y:number;height:number;track?:Track}
-const parent:Record<string,string>={
- 'skill:go-contracts':'skill:go-basics','skill:go-files':'skill:go-contracts','skill:http-rest':'skill:go-files','skill:sql':'skill:http-rest','skill:auth':'skill:sql','skill:engineering':'skill:auth','skill:testing':'skill:engineering','skill:concurrency':'skill:testing','skill:docker-linux':'skill:testing','skill:redis-ci':'skill:concurrency','skill:frontend':'skill:go-basics','skill:react-ts':'skill:frontend',
- 'skill:ml':'skill:python','skill:pytorch':'skill:ml','skill:evaluation':'skill:pytorch','skill:transformer':'skill:pytorch','skill:training-stages':'skill:transformer','skill:fine-tuning':'skill:training-stages','skill:ai-integration':'skill:fine-tuning',
- 'skill:cpu':'skill:digital','skill:memory':'skill:cpu','skill:pipeline':'skill:memory','skill:gpu':'skill:memory','skill:c':'skill:memory','skill:gpu-measure':'skill:gpu',
- 'project:go-small':'skill:git','project:go-cli':'project:go-small','project:python-script':'skill:git','project:task-api':'project:go-cli','project:docker-api':'project:task-api','project:react-panel':'project:task-api','project:mnist':'project:python-script','project:fine-tuning':'project:mnist','project:cpu-gpu':'project:fine-tuning','project:studioflow':'project:docker-api','skill:delivery':'project:studioflow','project:c-basics':'skill:git','project:cuda-optional':'project:c-basics'
-};
-const trackNames:Record<Track,string>={backend:'مسیر اصلی · Go Backend',ai:'مسیر مکمل · AI و ML',systems:'معماری کامپیوتر و GPU',project:'پروژه‌ها و آمادگی شغلی'};
+const parent:Record<string,string>={};
+const chronological=[...skills].sort((a,b)=>Math.min(...a.weeks)-Math.min(...b.weeks));
+for(let i=1;i<chronological.length;i++)parent['skill:'+chronological[i].id]='skill:'+chronological[i-1].id;
+if(chronological.length&&projects[0])parent['project:'+projects[0].id]='skill:'+chronological[chronological.length-1].id;
+const trackNames:Record<Track,string>={backend:'Python و Backend Engineering',ai:'مهندسی نرم‌افزار با AI',systems:'معماری و عملیات Backend',project:'StudioFlow و آمادگی شغلی'};
+registerEnglishEntries([[trackNames.backend,'Python and backend engineering'],[trackNames.ai,'AI-assisted software engineering'],[trackNames.systems,'Backend architecture and operations'],[trackNames.project,'StudioFlow and job readiness'],['DevPath · درخت یادگیری','DevPath · learning tree']]);
 export function buildTree(track:string){
  const selected=nodes.filter(n=>track==='all'||n.track===track);
  const groups:TreeGroup[]=[{id:'tree-root',title:track==='all'?'DevPath · درخت یادگیری':trackNames[track as Track],x:0,y:0,height:76}];

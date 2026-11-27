@@ -3,7 +3,6 @@ import type {LessonGuide} from './lesson-types';
 type Reading=LessonGuide['resourceSections'][number];
 interface Topic {intro:[string,string];reading:Reading[];study:string[];build:string[];input:string;output:string;question:string;answer:string;pitfall:string;code?:string;explanation?:string}
 const read=(title:string,url:string,focus:string,content:string,action:string):Reading=>({title,url,focus,read:content,action});
-const tour='https://go.dev/tour/';
 const gin='https://go.dev/doc/tutorial/web-service-gin';
 const pg='https://www.postgresql.org/docs/current/tutorial.html';
 const docker='https://docs.docker.com/get-started/';

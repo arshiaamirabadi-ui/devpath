@@ -6,44 +6,12 @@ import { projects, resources, type Track } from "./content";
 import { useStore } from "./store";
 import { fa } from "./logic";
 import { projectTrack, skillReport } from "./learning";
-import { External, Link, Meter, Tag, allActivities, tracks } from "./components";
+import { External, Link, Meter, Tag, tracks } from "./components";
 import { PageHeading } from "./App";
 import { TrackMark, trackTones } from "./ui";
 import { zoomAt, panBy, type Camera } from "./map-camera";
 import { buildTree, TREE_W as NODE_W, TREE_H as NODE_H } from "./map-tree";
 const order: Track[] = ["backend", "ai", "systems", "project"];
-const shortNames: Record<string, string> = {
-  "go-basics": "مبانی Go و داده‌ها",
-  "go-contracts": "Pointer، Method و Interface",
-  "go-files": "فایل، JSON و Package",
-  "http-rest": "HTTP و REST با Gin",
-  sql: "SQL و PostgreSQL",
-  auth: "احراز هویت و کنترل دسترسی",
-  engineering: "ساختار پروژه و Validation",
-  testing: "تست واحد و یکپارچه",
-  concurrency: "Goroutine و Channel",
-  "docker-linux": "Docker و Linux",
-  "redis-ci": "Redis و CI",
-  frontend: "HTML، CSS و JavaScript",
-  "react-ts": "React و TypeScript",
-  python: "Python و Jupyter",
-  ml: "داده و مبانی یادگیری ماشین",
-  pytorch: "Tensor و شبکه عصبی",
-  evaluation: "ارزیابی مدل و تفکیک داده",
-  transformer: "Tokenizer و Transformer",
-  "training-stages": "مراحل آموزش مدل زبانی",
-  "fine-tuning": "Fine-tuning و LoRA",
-  "ai-integration": "اتصال AI به محصول",
-  digital: "منطق دیجیتال",
-  cpu: "CPU و اجرای دستور",
-  memory: "ساختار حافظه و آدرس‌دهی",
-  pipeline: "Pipeline و چند‌هسته‌ای",
-  gpu: "معماری و حافظه GPU",
-  "gpu-measure": "اندازه‌گیری CPU و GPU",
-  c: "C و مدیریت حافظه",
-  git: "Git و مستندسازی",
-  delivery: "پورتفولیو و آمادگی مصاحبه"
-};
 export default function Diagram() {
   const {
     state
@@ -77,7 +45,6 @@ export default function Diagram() {
   const chosen = nodes.find(n => n.id === selected),
     relation = connections(selected),
     related = new Set([...relation.parents, ...relation.children]);
-  const activities = allActivities();
   const matches = query.trim() ? nodes.filter(n => tx(n.title).toLowerCase().includes(query.trim().toLowerCase())) : [];
   const nodeProgress = (n: GraphNode) => {
     if (n.kind === "project") {
@@ -187,12 +154,12 @@ export default function Diagram() {
   };
   const linkButtons = (ids: string[]) => ids.map(id => {
     const n = nodes.find(n => n.id === id)!;
-    return <li key={id}><button aria-label={tx(n.title)} onClick={() => jump(n)}><span>{tx(shortNames[n.sourceId] ?? n.title)}</span><small>{tx(tracks[n.track])}</small><ArrowLeft size={14} /></button></li>;
+    return <li key={id}><button aria-label={tx(n.title)} onClick={() => jump(n)}><span>{tx(n.title)}</span><small>{tx(tracks[n.track])}</small><ArrowLeft size={14} /></button></li>;
   });
   return <>
-  <PageHeading eyebrow="هر بار یک مسیر؛ هر موضوع یک قدم مشخص" title={tx("درخت یادگیری")} description="از ریشه شروع کن و شاخه‌ها را دنبال کن. هر کادر یک موضوع است؛ درس‌ها، پیش‌نیازهای مشترک و قدم‌های بعدی را با انتخاب آن ببین." action={<Link className="outline" to="roadmap">{tx("برنامه ۲۶ هفته ")}<ArrowLeft size={16} /></Link>} />
+  <PageHeading eyebrow="هر بار یک مسیر؛ هر موضوع یک قدم مشخص" title={tx("درخت یادگیری")} description="از ریشه شروع کن و شاخه‌ها را دنبال کن. هر کادر یک موضوع است؛ درس‌ها، پیش‌نیازهای مشترک و قدم‌های بعدی را با انتخاب آن ببین." action={<Link className="outline" to="roadmap">{tx("برنامه ۲۴ هفته ")}<ArrowLeft size={16} /></Link>} />
   <section className="panel map-controls">
-   <div className="map-track-tabs" role="group" aria-label={tx("انتخاب مسیر نقشه")}>{tx(order.map(t => <button key={t} data-tone={trackTones[t]} aria-pressed={track === t} onClick={() => changeTrack(t)}><TrackMark track={t}/>{tx(tracks[t])}<small>{tx(fa(nodes.filter(n => n.track === t).length))}</small></button>))}<button aria-pressed={track === "all"} onClick={() => changeTrack("all")}>{tx("همه مسیرها")}<small>{tx("۴۲")}</small></button></div>
+   <div className="map-track-tabs" role="group" aria-label={tx("انتخاب مسیر نقشه")}>{tx(order.map(t => <button key={t} data-tone={trackTones[t]} aria-pressed={track === t} onClick={() => changeTrack(t)}><TrackMark track={t}/>{tx(tracks[t])}<small>{tx(fa(nodes.filter(n => n.track === t).length))}</small></button>))}<button aria-pressed={track === "all"} onClick={() => changeTrack("all")}>{tx("همه مسیرها")}<small>{tx(fa(nodes.length))}</small></button></div>
    <div className="map-toolbar"><div className="search-field"><Search size={18} /><input type="search" aria-label={tx("جست‌وجوی موضوع در دیاگرام")} value={query} onChange={e => setQuery(e.target.value)} placeholder={tx("پیداکردن موضوع در هر چهار مسیر…")} /></div><div className="zoom-tools"><button aria-label={tx("کوچک‌نمایی")} onClick={() => zoom(1 / 1.2)} disabled={camera.scale <= .4}><Minus size={17} /></button><output aria-label={tx("درصد بزرگ‌نمایی")}>{tx(fa(Math.round(camera.scale * 100)))}{tx("٪")}</output><button aria-label={tx("بزرگ‌نمایی")} onClick={() => zoom(1.2)} disabled={camera.scale >= 2}><Plus size={17} /></button><button onClick={reset}><Focus size={17} />{tx("اندازه صفحه")}</button></div></div>
    {tx(query && <div className="graph-results" aria-live="polite"><span>{tx(fa(matches.length))}{tx(" موضوع پیدا شد.")}</span>{tx(matches.map(n => <button key={n.id} onClick={() => jump(n)}>{tx(n.title)}</button>))}</div>)}
   </section>
@@ -258,7 +225,7 @@ export default function Diagram() {
                 width: NODE_W,
                 height: NODE_H
               }} aria-label={tx(n.title + "؛ " + (n.kind === "project" ? "پروژه" : "مهارت"))} aria-pressed={selected === n.id} onClick={() => setSelected(n.id)}>
-       <span className="map-node-track"><TrackMark track={n.kind==='project'?projectTrack(n.sourceId):n.track}/></span><span className="map-node-order">{tx(pct === 100 ? <Check size={16} /> : fa(n.index))}</span><span className="map-node-body"><strong className="graph-node-title">{tx(shortNames[n.sourceId] ?? n.title)}</strong><span className="graph-node-meta">{tx("هفته ")}{tx(fa(Math.min(...n.weeks)))}{tx(n.weeks.length > 1 ? " تا " + fa(Math.max(...n.weeks)) : "")}<span>{tx(fa(pct))}{tx("٪")}</span></span></span>{tx((isParent || isChild) && <small className="map-relationship">{tx(isParent ? "پیش‌نیاز" : "قدم بعد")}</small>)}
+       <span className="map-node-track"><TrackMark track={n.kind==='project'?projectTrack(n.sourceId):n.track}/></span><span className="map-node-order">{tx(pct === 100 ? <Check size={16} /> : fa(n.index))}</span><span className="map-node-body"><strong className="graph-node-title">{tx(n.title)}</strong><span className="graph-node-meta">{tx("هفته ")}{tx(fa(Math.min(...n.weeks)))}{tx(n.weeks.length > 1 ? " تا " + fa(Math.max(...n.weeks)) : "")}<span>{tx(fa(pct))}{tx("٪")}</span></span></span>{tx((isParent || isChild) && <small className="map-relationship">{tx(isParent ? "پیش‌نیاز" : "قدم بعد")}</small>)}
       </button>;
             }))}
      </div>

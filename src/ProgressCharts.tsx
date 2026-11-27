@@ -39,7 +39,7 @@ export function WeeklyChart({
 }: {
   report: Report;
 }) {
-  return <><div className="weekly-chart" aria-label={tx("تکمیل و شواهد یادگیری در ۲۶ هفته")}>{tx(report.weeks.map(w => <Link to={"week/" + w.number} className={"weekly-bar " + (w.number === report.currentWeek ? "current" : "")} key={w.number}><span className="bar-track"><i className="week-completed" style={{
+  return <><div className="weekly-chart" aria-label={tx("تکمیل و شواهد یادگیری در ۲۴ هفته")}>{tx(report.weeks.map(w => <Link to={"week/" + w.number} className={"weekly-bar " + (w.number === report.currentWeek ? "current" : "")} key={w.number}><span className="bar-track"><i className="week-completed" style={{
             height: w.completion + "%"
           }} /><i className="week-learning" style={{
             height: w.learning + "%"

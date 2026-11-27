@@ -1,7 +1,7 @@
 import {numberLocale,dateLocale} from './locale';
 import {z} from 'zod';
 export const KEY='rahgo.personal.v1';
-export const TOTAL_HOURS=390;
+export const TOTAL_HOURS=360;
 export function todayISO(now=new Date()):string {return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)}
 export function addDays(date:string,n:number):string {const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 export function isISO(s:string):boolean{return /^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s}
@@ -43,7 +43,7 @@ export function buildSchedule(activities:{id:string;minutes:number;optional?:boo
  let day=settings.startDate;while(!study(day))day=addDays(day,1);
  let used=0;const dates:Record<string,string>={},starts:Record<string,string>={},portions:Record<string,{id:string;minutes:number}[]>={};
  for(const a of activities){if(a.optional)continue;let remaining=a.minutes;starts[a.id]=day;while(remaining>0.001){if(used>=daily-0.001){do{day=addDays(day,1)}while(!study(day));used=0}const take=Math.min(remaining,daily-used);(portions[day]??=[]).push({id:a.id,minutes:take});used+=take;remaining-=take;dates[a.id]=day}}
- // Duration always represents the full 390-hour curriculum, even for a filtered input.
+ // Duration always represents the full six-month curriculum, even for a filtered input.
  let end=settings.startDate,capacity=0;while(capacity<TOTAL_HOURS*60-0.001){if(study(end))capacity+=daily;if(capacity<TOTAL_HOURS*60-0.001)end=addDays(end,1)}
  return {dates,starts,portions,end,calendarWeeks:Math.ceil(TOTAL_HOURS/settings.weeklyHours)};
 }

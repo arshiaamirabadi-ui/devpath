@@ -7,7 +7,7 @@ describe('weighted progress',()=>{
  it('counts a shared activity once',()=>{const s=freshState();s.activities.a={status:'done',read:true,practiced:true,explained:true,output:''};expect(progress([activities[0],activities[0],activities[1]],s)).toBe(25)});
 });
 describe('schedule',()=>{
- it('keeps 390 hours and extends when capacity drops',()=>{const s=freshState();s.settings.startDate='2026-11-14';s.settings.days=[6,0,1,2,3];const a=buildSchedule(activities,s.settings);s.settings.weeklyHours=7.5;const b=buildSchedule(activities,s.settings);expect(b.end>a.end).toBe(true);expect(b.calendarWeeks).toBe(52);expect(a.calendarWeeks).toBe(26)});
+ it('keeps 360 hours and extends when capacity drops',()=>{const s=freshState();s.settings.startDate='2026-11-14';s.settings.days=[6,0,1,2,3];const a=buildSchedule(activities,s.settings);s.settings.weeklyHours=7.5;const b=buildSchedule(activities,s.settings);expect(b.end>a.end).toBe(true);expect(b.calendarWeeks).toBe(48);expect(a.calendarWeeks).toBe(24)});
  it('uses study days only and handles a future start without completing tasks',()=>{const s=freshState();s.settings.startDate='2027-01-01';s.settings.days=[6];const p=buildSchedule(activities,s.settings);expect(new Date(p.dates.a+'T12:00:00Z').getUTCDay()).toBe(6);expect(progress(activities,s)).toBe(0)});
  it('returns Tehran calendar day across UTC boundary',()=>expect(todayISO(new Date('2026-11-13T21:00:00Z'))).toBe('2026-11-14'));
 });

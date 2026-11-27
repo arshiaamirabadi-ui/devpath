@@ -2,6 +2,8 @@ export type Language='fa'|'en';
 export const LANGUAGE_KEY='devpath.language';
 let language:Language='fa';
 let english:(text:string)=>string=text=>text;
+const extraEnglish=new Map<string,string>();
+export function registerEnglishEntries(entries:readonly (readonly [string,string])[]){for(const[source,target]of entries)extraEnglish.set(source.trim(),target)}
 export const getLanguage=()=>language;
 export const numberLocale=()=>language==='en'?'en-US':'fa-IR';
 export const dateLocale=numberLocale;
@@ -27,6 +29,6 @@ export async function prepareLocale(next:Language,commit=true){
  if(commit)applyLocale(next);
 }
 /** Presentation strings only. Never apply to persisted user content or form values. */
-export function tx<T>(value:T):T {return (language==='en'&&typeof value==='string'?english(value):value) as T}
+export function tx<T>(value:T):T {return (language==='en'&&typeof value==='string'?digits(extraEnglish.get(value.trim())??english(value)):value) as T}
 export const translate=(text:string)=>tx(text);
 export function preferredLanguage():Language {try{return localStorage.getItem(LANGUAGE_KEY)==='en'?'en':'fa'}catch{return 'fa'}}
