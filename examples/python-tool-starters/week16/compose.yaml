@@ -1,0 +1,37 @@
+name: studioflow-starter
+x-app: &app
+  image: studioflow-starter:local
+  build: .
+  environment:
+    DATABASE_URL: postgresql://studioflow:demo-only@db:5432/studioflow
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: studioflow
+      POSTGRES_USER: studioflow
+      POSTGRES_PASSWORD: demo-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studioflow -d studioflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  migrate:
+    <<: *app
+    command: ["python", "migrate.py"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  pgdata:

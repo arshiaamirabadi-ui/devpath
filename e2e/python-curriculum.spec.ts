@@ -113,3 +113,58 @@ test('Weeks 1–4 remain readable in Persian RTL and English LTR at desktop, tab
  }
  expect(errors).toEqual([]);
 });
+
+test('Weeks 5–24 render their active content in Persian and English',async({page},info)=>{
+ test.setTimeout(180000);
+ const errors:string[]=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/#/week/5');
+ for(const language of ['fa','en'] as const){
+  if(language==='en')await page.getByRole('button',{name:'Switch to English',exact:true}).click();
+  await expect(page.locator('html')).toHaveAttribute('dir',language==='fa'?'rtl':'ltr');
+  for(const week of weeks.slice(4)){
+   for(const activity of week.activities){
+    await page.goto('/#/activity/'+activity.id);
+    const guide=page.getByTestId('lesson-guide-'+activity.id);
+    await expect(guide).toBeVisible();
+    await expect(guide.locator('.lesson-readings')).toContainText(language==='en'?'Suggested reading time':'زمان پیشنهادی');
+    await expect(guide.locator('.lesson-readings a').first()).toHaveAttribute('href',/^https:\/\//);
+    await expect(guide.locator('.lesson-code code').first()).toContainText('assert');
+    await expect(guide.locator('.exercise-box dd').nth(1)).not.toBeEmpty();
+    const body=await guide.innerText();
+    if(language==='en')expect(body,activity.id).not.toMatch(persian);
+    else expect(body,activity.id).toMatch(persian);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),activity.id).toBe(true);
+    if(activity.recoveryMinutes)await expect(guide.locator('.lesson-steps li').last()).toContainText(language==='en'?'120 minutes':'۱۲۰ دقیقه');
+    if(activity.id==='python-w16-main-project')await page.screenshot({path:info.outputPath(language+'-week16-project.png')});
+   }
+  }
+ }
+ expect(errors).toEqual([]);
+});
+
+test('tool starters open their real setup files in both languages',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/#/activity/python-w08-exercises');
+ for(const language of ['fa','en'] as const){
+  if(language==='en')await page.getByRole('button',{name:'Switch to English',exact:true}).click();
+  for(const [id,file,command] of [
+   ['08','report.sql','psql -X'],
+   ['15','report_jobs.py','celery -A'],
+   ['16','compose.yaml','docker compose'],
+   ['17','studioflow.conf','nginx -t'],
+   ['18','.github/workflows/checks.yml','python -m unittest'],
+  ]){
+   await page.goto('/#/activity/python-w'+id+'-exercises');
+   await page.getByRole('button',{name:language==='en'?'Practical starter':'شروع عملی',exact:true}).click();
+   const starter=page.locator('[data-section="tool-starter"]');
+   await expect(starter).toBeFocused();
+   await expect(starter).toContainText(command);
+   await starter.locator('summary').click();
+   await expect(starter.getByText(file,{exact:true})).toBeVisible();
+   if(language==='en')expect(await starter.innerText()).not.toMatch(persian);
+   else expect(await starter.innerText()).toMatch(persian);
+  }
+ }
+});

@@ -1,4 +1,5 @@
 import {registerEnglishEntries} from './locale';
+import {laterWeeks} from './curriculum-later';
 
 export type Track='backend'|'ai'|'systems'|'project';
 export type ActivityLevel='lesson'|'exercise'|'main-project';
@@ -76,11 +77,11 @@ resource('interview',pair('Tech Interview Handbook','Tech Interview Handbook'),'
 
 const monthRows:Pair[][]=[
  [pair('پایه Python','Python foundations'),pair('برنامه‌های کوچک و قابل آزمون بساز.','Build small, testable programs.'),pair('CLI و هسته دامنه StudioFlow','CLI and StudioFlow domain core'),pair('Python، Git، فایل، type hints و pytest پایه.','Python, Git, files, type hints, and basic pytest.')],
- [pair('وب و پایگاه داده','Web and database'),pair('API پایدار FastAPI با PostgreSQL بساز.','Build a persistent FastAPI API with PostgreSQL.'),pair('CRUD و migration برای Project/Task','CRUD and migrations for Project/Task'),pair('HTTP، SQL، FastAPI و SQLAlchemy 2.','HTTP, SQL, FastAPI, and SQLAlchemy 2.')],
- [pair('مهندسی Backend و امنیت','Backend engineering and security'),pair('MVP ماژولار، امن و آزموده ارائه کن.','Deliver a modular, secure, tested MVP.'),pair('کاربر، پروژه، Task، عضویت و تاریخچه','Users, projects, tasks, membership, and history'),pair('تست یکپارچه، auth و مجوز object-level.','Integration tests, auth, and object-level authorization.')],
- [pair('قابلیت اطمینان و عملیات','Reliability and operations'),pair('worker، queue و محیط deployment قابل تکرار اضافه کن.','Add workers, queues, and reproducible deployment.'),pair('اعلان قابل تکرار و CI/deployment','Repeat-safe notifications and CI/deployment'),pair('Async، Redis/RabbitMQ مفهومی/عملی محدود، Docker و CI.','Async, bounded Redis/RabbitMQ practice, Docker, and CI.')],
- [pair('Production و مشاهده‌پذیری','Production and observability'),pair('سرویس را امن، مستند و قابل مشاهده اجرا کن.','Run the service securely, documented, and observable.'),pair('Linux/Nginx، تنظیمات، telemetry','Linux/Nginx, configuration, telemetry'),pair('Cloud مقدماتی، Linux، Nginx، OpenTelemetry.','Intro cloud, Linux, Nginx, OpenTelemetry.')],
- [pair('عملکرد و استخدام','Performance and job readiness'),pair('نسخه portfolio را با اندازه‌گیری و شواهد تحویل بده.','Ship a portfolio release supported by measurements and evidence.'),pair('بهینه‌سازی، incident، AI اختیاری، demo','Optimization, incident, optional AI, demo'),pair('Performance، reliability، design، interview و portfolio.','Performance, reliability, design, interview, and portfolio.')],
+ [pair('وب و پایگاه داده','Web and database'),pair('قرارداد HTTP، API حافظه‌ای و schema آزمایشی PostgreSQL بساز.','Build an HTTP contract, an in-memory API and a PostgreSQL training schema.'),pair('قرارداد API، نسخهٔ حافظه‌ای و گزارش SQL برای Project/Task','API contract, in-memory service and SQL report for Projects and Tasks'),pair('Type hints، pytest، HTTP، FastAPI و طراحی رابطه‌ای.','Type hints, pytest, HTTP, FastAPI and relational design.')],
+ [pair('مهندسی Backend و امنیت','Backend engineering and security'),pair('MVP ماژولار، امن و آزموده ارائه کن.','Deliver a modular, secure, tested MVP.'),pair('پایداری Project و Task، ورود، مالکیت و دروازهٔ کیفیت محلی','Persistent Projects and Tasks, login, ownership and a local quality gate'),pair('SQLAlchemy، migration، ساختار ماژولار، مالکیت و تست یکپارچه.','SQLAlchemy, migrations, modular structure, ownership and integration tests.')],
+ [pair('قابلیت اطمینان و عملیات','Reliability and operations'),pair('دسترسی پروژه، تاریخچهٔ اتمی، صف گزارش و محیط محلی تکرارپذیر بساز.','Add Project access, atomic history, report jobs and a repeatable local environment.'),pair('گزارش پس‌زمینه با اثر یکتا و راه‌اندازی با Compose','Repeat-safe report jobs and Compose startup'),pair('عضویت، تراکنش، RabbitMQ/Celery و Docker. Redis برای cache اختیاری است.','Membership, transactions, RabbitMQ/Celery and Docker. Redis caching is optional.')],
+ [pair('Production و مشاهده‌پذیری','Production and observability'),pair('سرویس را امن، مستند و قابل مشاهده اجرا کن.','Run the service securely, documented, and observable.'),pair('تمرین Linux/Nginx، دروازهٔ staging، telemetry و baseline گزارش','Linux/Nginx rehearsal, staging gate, telemetry and report baseline'),pair('Linux، Nginx، CI/CD، OpenTelemetry و EXPLAIN.','Linux, Nginx, CI/CD, OpenTelemetry and EXPLAIN.')],
+ [pair('عملکرد و استخدام','Performance and job readiness'),pair('نسخه portfolio را با اندازه‌گیری و شواهد تحویل بده.','Ship a portfolio release supported by measurements and evidence.'),pair('تمرین بازیابی، یادداشت ظرفیت، ارزیابی آفلاین AI و دمو','Recovery drill, capacity note, offline AI evaluation and demo'),pair('Performance، reliability، design، interview و portfolio.','Performance, reliability, design, interview, and portfolio.')],
 ];
 export const months:Month[]=monthRows.map((m,i)=>({id:`python-month-${i+1}`,number:i+1,title:text(m[0]),goal:text(m[1]),skills:[],output:text(m[2]),gate:text(m[3]),recovery:text(pair('هفته چهارم ماه: ۱۲۰ دقیقه از بلوک پروژه اصلی به مرور و جبران خروجی‌های قبلی اختصاص دارد؛ دامنه یا فناوری تازه‌ای در این زمان اضافه نکن. این زمان داخل همان ۱۵ ساعت هفتگی است.','Fourth week of the month: reserve 120 minutes of the main-project block to review and catch up on earlier outcomes; add no new scope or technology during this time. These minutes are inside the same 15-hour weekly budget.'))}));
 
@@ -125,6 +126,7 @@ function makeGuide(week:number,p:Plan,level:ActivityLevel):LessonSeed{
 
 export const weeks:Week[]=plans.map((p,index)=>{
  const n=index+1,month=Math.ceil(n/4),baseId=`python-w${String(n).padStart(2,'0')}`,recoveryWeek=n%4===0;
+ const revised=laterWeeks[index-4];
  const ids=[...new Set(p.resourceIds)];
  const lessonGuide=makeGuide(n,p,'lesson'),exerciseGuide=makeGuide(n,p,'exercise'),projectGuide=makeGuide(n,p,'main-project');
  const title=text(p.title),goal=text(p.goal),deliverable=text(p.deliverable);
@@ -141,7 +143,36 @@ export const weeks:Week[]=plans.map((p,index)=>{
   const miniAcceptance=n===4?pair('گزارش برای ورودی نمونه تعداد INFO و ERROR را درست می‌دهد، سطر خراب را بدون crash می‌شمارد، و فایل ورودی را تغییر نمی‌دهد.','The sample report counts INFO and ERROR correctly, counts malformed lines without crashing, and leaves the input file unchanged.'):pair('نمونه مستقل اجرا می‌شود و نتیجه و محدودیتش ثبت شده است.','The standalone sample runs and its result and limitation are recorded.');
   weekActivities.push({id:`${baseId}-mini-project`,week:n,track:'backend',level:'exercise',miniProject:true,optional:true,title:text(mini),description:text(miniDescription),minutes:60,resourceIds:ids,acceptance:text(miniAcceptance),guide:miniGuide});
  }
- return {id:baseId,number:n,month,title,goal,prerequisites:[text(pair(n===1?'پیش‌نیاز: استفاده معمول از رایانه؛ هیچ سطح فنی از پیش فرض نشده است.':`پیش‌نیاز: اجرای خروجی هفته ${n-1}؛ در صورت نیاز از پنجره جبرانی ماهانه استفاده کن.`,n===1?'Prerequisite: ordinary computer use; no technical level is assumed.':`Prerequisite: run week ${n-1} output; use the monthly recovery window if needed.`))],deliverable,criteria:[text(p.deliverable),text(pair('کد قابل اجرا/نمایش است؛ در صورت امکان تست خودکار دارد.','Code runs or demonstrates; automated tests are included where practical.')),text(pair('README شامل فرمان اجرا، نتیجه، محدودیت و سهم خودت است.','README records run commands, result, limits, and your own contribution.'))],questions:[text(pair('چه چیزی را می‌توانم بدون راهنما پیاده کنم؟','What can I implement without a guide?')),text(pair('کدام خطا یا حالت مرزی را آزمایش کردم؟','Which failure or boundary case did I test?')),text(pair('چه چیزی هنوز مبهم است و چه چیزی را باید مرور کنم؟','What remains unclear and what should I review?')),text(pair('آیا معیار تحویل هفته و پیش‌نیاز بعدی برآورده شد؟','Did I meet this week’s deliverable and next prerequisite?'))],activities:weekActivities};
+ if(revised){
+  const [lesson,exercise,project,optional]=weekActivities;
+  lesson.title=text(pair('درس: '+revised.topic[0],'Lesson: '+revised.topic[1]));
+  lesson.description=text(revised.concept);
+  lesson.acceptance=text(revised.lesson.expected);
+  exercise.title=text(pair('تمرین مستقل','Independent practice'));
+  exercise.description=text(revised.exercise.task);
+  exercise.acceptance=text(revised.exercise.expected);
+  const [fa,en]=revised.project.goal;
+  project.description=text(pair(
+   `تنها پروژه اصلی هفته و بخشی از StudioFlow: ${fa} زمان کل ۳۰۰ دقیقه.${recoveryWeek?' ۱۸۰ دقیقه ساخت و ۱۲۰ دقیقه مرور و جبران.':''}`,
+   `The week’s only main project contributes to StudioFlow: ${en} Total time 300 minutes.${recoveryWeek?' 180 minutes for the slice and 120 minutes for recovery and review.':''}`,
+  ));
+  const revisedMain:Partial<Record<number,Pair>>={
+   13:pair('StudioFlow: عضویت و دسترسی پروژه','StudioFlow: Project membership and permissions'),
+   15:pair('StudioFlow: صف گزارش مقاوم به تکرار','StudioFlow: repeat-safe report queue'),
+   23:pair('StudioFlow: امکان‌سنجی آفلاین پیشنهاد برچسب','StudioFlow: offline label-suggestion feasibility'),
+  };
+  const main=revisedMain[n];
+  if(main)project.title=text(pair('پروژه اصلی هفته: '+main[0],'Weekly Main Project: '+main[1]));
+  const [doneFa,doneEn]=revised.project.done;
+  project.acceptance=text(recoveryWeek?pair(doneFa+' نتیجه یا مانع ۱۲۰ دقیقه مرور را ثبت کن.',doneEn+' Record the outcome or blocker from the 120-minute review.'):revised.project.done);
+
+  if(optional&&revised.optional){
+   const [taskFa,taskEn]=revised.optional.task;
+   optional.description=text(pair(taskFa+' ۶۰ دقیقهٔ اختیاری خارج از ۹۰۰ دقیقه است.',taskEn+' The optional 60 minutes are outside the 900-minute workload.'));
+   optional.acceptance=text(revised.optional.expected);
+  }
+ }
+ return {id:baseId,number:n,month,title,goal:revised?text(revised.concept):goal,prerequisites:[revised?text(revised.prerequisite):text(pair(n===1?'پیش‌نیاز: استفاده معمول از رایانه؛ هیچ سطح فنی از پیش فرض نشده است.':`پیش‌نیاز: اجرای خروجی هفته ${n-1}؛ در صورت نیاز از پنجره جبرانی ماهانه استفاده کن.`,n===1?'Prerequisite: ordinary computer use; no technical level is assumed.':`Prerequisite: run week ${n-1} output; use the monthly recovery window if needed.`))],deliverable:revised?text(revised.project.evidence):deliverable,criteria:revised?[text(revised.project.done),text(revised.project.evidence)]:[text(p.deliverable),text(pair('کد قابل اجرا/نمایش است؛ در صورت امکان تست خودکار دارد.','Code runs or demonstrates; automated tests are included where practical.')),text(pair('README شامل فرمان اجرا، نتیجه، محدودیت و سهم خودت است.','README records run commands, result, limits, and your own contribution.'))],questions:[text(pair('چه چیزی را می‌توانم بدون راهنما پیاده کنم؟','What can I implement without a guide?')),text(pair('کدام خطا یا حالت مرزی را آزمایش کردم؟','Which failure or boundary case did I test?')),text(pair('چه چیزی هنوز مبهم است و چه چیزی را باید مرور کنم؟','What remains unclear and what should I review?')),text(pair('آیا معیار تحویل هفته و پیش‌نیاز بعدی برآورده شد؟','Did I meet this week’s deliverable and next prerequisite?'))],activities:weekActivities};
 });
 
 const skillDefinitions:[string,Pair,Track,number,number][]=[

@@ -1,3 +1,12 @@
+export interface ToolStarterGuide {
+ title:string;
+ setup:string;
+ commands:string;
+ expected:string;
+ explanation:string;
+ practice:string;
+ files:readonly (readonly [name:string,body:string])[];
+}
 export interface LessonGuide {
  intro:string[];
  objectives?:string[];
@@ -12,6 +21,7 @@ export interface LessonGuide {
  exercise:{task:string;input:string;expected:string;hint:string};
  checks:string[];
  pitfalls:string[];
+ toolStarter?:ToolStarterGuide;
  example?:{language:string;code:string;explanation:string};
 }
 export interface ChecklistGuide {

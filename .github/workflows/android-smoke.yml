@@ -1,50 +1,128 @@
-name: Verify published Android APK
+name: Verify signed Android upgrade
 on:
   workflow_dispatch:
+    inputs:
+      release_id:
+        description: 'ID of the candidate GitHub Release'
+        required: true
+        type: string
+      version:
+        description: 'Candidate Android version'
+        required: true
+        type: string
+      previous_version:
+        description: 'Published Android version to install first'
+        required: true
+        type: string
+        default: '1.1.1'
+
 permissions:
-  contents: read
+  # Draft releases are visible only to callers with write access.
+  contents: write
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       ANDROID_AVD_HOME: /tmp/devpath-avd
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Download published APK
-        run: curl --fail --location --retry 3 https://github.com/arshiaamirabadi-ui/devpath/releases/download/android-v1.1.0/DevPath-1.1.0.apk --output DevPath.apk
-      - name: Prepare emulator
+      - name: Download the candidate and the previous published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+          VERSION: ${{ inputs.version }}
+          PREVIOUS_VERSION: ${{ inputs.previous_version }}
         run: |
-          mkdir -p "$ANDROID_AVD_HOME"
-          sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64' </dev/null
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$PREVIOUS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")
+          test "$(jq -r '.tag_name' <<< "$release")" = "android-v$VERSION"
+          test "$(jq -r '.target_commitish' <<< "$release")" = "$GITHUB_SHA"
+          mkdir candidate previous
+          for name in "DevPath-$VERSION.apk" "DevPath-$VERSION.apk.sha256"; do
+            id=$(jq -er --arg name "$name" '.assets[] | select(.name == $name) | .id' <<< "$release")
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "candidate/$name"
+          done
+          gh release download "android-v$PREVIOUS_VERSION" --repo "$GITHUB_REPOSITORY" \
+            --pattern "DevPath-$PREVIOUS_VERSION.apk" --pattern "DevPath-$PREVIOUS_VERSION.apk.sha256" --dir previous
+          (cd candidate && tr -d '\r' < "DevPath-$VERSION.apk.sha256" | sha256sum --check -)
+          (cd previous && tr -d '\r' < "DevPath-$PREVIOUS_VERSION.apk.sha256" | sha256sum --check -)
+      - name: Prepare emulator and verify upgrade identity
+        env:
+          VERSION: ${{ inputs.version }}
+          PREVIOUS_VERSION: ${{ inputs.previous_version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$ANDROID_AVD_HOME" android-smoke
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64' 'build-tools;36.0.0' </dev/null
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name devpath-test --package 'system-images;android-35;google_apis;x86_64' --device pixel_5 --force
-      - name: Boot emulator and verify offline launch
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          old="previous/DevPath-$PREVIOUS_VERSION.apk"
+          new="candidate/DevPath-$VERSION.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$old" > android-smoke/previous-signature.txt
+          "$tools/apksigner" verify --verbose --print-certs "$new" > android-smoke/candidate-signature.txt
+          diff <(grep 'certificate SHA-256 digest:' android-smoke/previous-signature.txt) \
+            <(grep 'certificate SHA-256 digest:' android-smoke/candidate-signature.txt)
+          "$tools/aapt2" dump badging "$old" > android-smoke/previous-badging.txt
+          "$tools/aapt2" dump badging "$new" > android-smoke/candidate-badging.txt
+          old_package=$(grep '^package:' android-smoke/previous-badging.txt)
+          new_package=$(grep '^package:' android-smoke/candidate-badging.txt)
+          for descriptor in "$old_package" "$new_package"; do
+            [[ "$descriptor" == *"name='io.github.arshiaamirabadi.devpath'"* ]]
+          done
+          [[ "$old_package" == *"versionName='$PREVIOUS_VERSION'"* ]]
+          [[ "$new_package" == *"versionName='$VERSION'"* ]]
+          old_code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$old_package")
+          new_code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$new_package")
+          [[ -n "$old_code" && -n "$new_code" && "$new_code" -gt "$old_code" ]]
+      - name: Install the previous version and upgrade without clearing app data
         env:
-          APK_UNDER_TEST: DevPath.apk
+          VERSION: ${{ inputs.version }}
+          PREVIOUS_VERSION: ${{ inputs.previous_version }}
         run: |
-          mkdir -p android-smoke
-          "$ANDROID_HOME/emulator/emulator" -avd devpath-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > android-smoke/emulator.log 2>&1 &
-          EMULATOR_PID=$!
+          set -euo pipefail
+          package=io.github.arshiaamirabadi.devpath
+          "$ANDROID_HOME/emulator/emulator" -avd devpath-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > android-smoke/emulator.log 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           sleep 5
-          if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then cat android-smoke/emulator.log; exit 1; fi
-          if ! timeout 150 adb wait-for-device; then cat android-smoke/emulator.log; exit 1; fi
+          if ! kill -0 "$emulator_pid" 2>/dev/null; then cat android-smoke/emulator.log; exit 1; fi
+          timeout 150 adb wait-for-device
           for n in $(seq 1 80); do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 3
           done
-          if ! adb shell getprop sys.boot_completed | grep -q 1; then cat android-smoke/emulator.log; exit 1; fi
+          adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
-          bash scripts/android/smoke.sh
+          APK_UNDER_TEST="previous/DevPath-$PREVIOUS_VERSION.apk" bash scripts/android/smoke.sh
+          mv android-smoke/launch.png android-smoke/previous-launch.png
+          adb shell dumpsys package "$package" > android-smoke/previous-installed.txt
+          APK_UNDER_TEST="candidate/DevPath-$VERSION.apk" bash scripts/android/smoke.sh
+          adb shell dumpsys package "$package" > android-smoke/candidate-installed.txt
+          grep -F "versionName=$VERSION" android-smoke/candidate-installed.txt
+          previous_install=$(grep -m1 'firstInstallTime=' android-smoke/previous-installed.txt)
+          candidate_install=$(grep -m1 'firstInstallTime=' android-smoke/candidate-installed.txt)
+          test "$previous_install" = "$candidate_install"
+          printf 'Signed upgrade %s → %s succeeded with existing install identity.\n' "$PREVIOUS_VERSION" "$VERSION"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: published-apk-smoke
+          name: signed-upgrade-smoke
           path: android-smoke/
           retention-days: 14
 
