@@ -62,9 +62,9 @@ try {
   assert.equal(await page.locator('html').getAttribute('lang'), 'fa');
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
   await page.goto(route('activity/' + activity));
-  const starter = page.locator('[data-section="tool-starter"]');
-  await starter.locator('summary').click();
-  await starter.getByText('report.sql', { exact: true }).waitFor();
+  const starter = () => page.locator('[data-section="tool-starter"]');
+  await starter().locator('summary').click();
+  await starter().getByText('report.sql', { exact: true }).waitFor();
   await page.getByRole('combobox', { name: 'وضعیت فعالیت', exact: true }).selectOption('done');
   await page.getByLabel('مطالعه کردم', { exact: true }).check();
   await page.getByLabel('مدت به دقیقه', { exact: true }).fill('35');
@@ -87,7 +87,7 @@ try {
   await desktop.context().setOffline(true);
   assert.equal(await page.evaluate(() => navigator.onLine), false);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await starter.getByRole('heading', { name: 'First run with PostgreSQL and psql' }).waitFor();
+  await starter().getByRole('heading', { name: 'First run with PostgreSQL and psql' }).waitFor();
   const status = () => page.getByRole('combobox', { name: 'Activity status', exact: true });
   assert.equal(await status().inputValue(), 'done');
   await page.screenshot({ path: join(evidence, 'english-offline.png') });
