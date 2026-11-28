@@ -26,4 +26,19 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: docker build -t studioflow-check .
+      - name: Build and check the release image
+        run: |
+          set -eu
+          image="studioflow:$GITHUB_SHA"
+          docker build -t "$image" .
+          docker run --rm "$image" python -c 'from app import live; assert live()["status"] == "alive"'
+          docker save --output studioflow-image.tar "$image"
+          sha256sum studioflow-image.tar > studioflow-image.tar.sha256
+          printf '%s\n' "$GITHUB_SHA" > release-id.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studioflow-image
+          path: |
+            studioflow-image.tar
+            studioflow-image.tar.sha256
+            release-id.txt

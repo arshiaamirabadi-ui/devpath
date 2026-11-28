@@ -1,0 +1,18 @@
+# Combine with the Week 16 compose.yaml. Provide these values in a restricted lab env file.
+x-release: &release
+  image: "studioflow:${RELEASE_ID:?set RELEASE_ID}"
+  environment:
+    DATABASE_URL: "${DATABASE_URL:?set DATABASE_URL}"
+
+services:
+  db:
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:?set POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER:?set POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+  migrate:
+    <<: *release
+  api:
+    <<: *release

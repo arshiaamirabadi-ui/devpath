@@ -1,4 +1,5 @@
 import type {FoundationGuide,Pair,Reading} from '../python-foundations';
+import {interviewMinutes,mockMinutes} from '../junior-interviews';
 
 type Role='lesson'|'exercises'|'main-project'|'mini-project';
 type Segment=[title:Pair,minutes:number,instruction:Pair];
@@ -68,11 +69,17 @@ function guide(plan:WeekPlan,role:Role):FoundationGuide {
   [p('اجرای هدایت‌شده و خواندن کد','Guided run and code reading'),100,plan.explain],
   [p('پیش‌بینی مستقل و تغییر ورودی','Independent prediction and input change'),110,lab.task],
   [p('خطایابی و مرور','Debug and review'),75,plan.failure],
+ ]:plan.week===24&&!optional?[
+  [p('مرور سریع و تمرین مصاحبه','Short recap and interview practice'),interviewMinutes,p('پرسش مصاحبهٔ همین هفته را مستقل حل کن.','Answer the weekly interview question independently.')],
+  [p('مصاحبهٔ آزمایشی A','Mock interview A'),mockMinutes,p('فرم A را مستقل و بدون نگاه به پاسخ‌نامه حل کن. پاسخ‌نامه تا پایان هر دو فرم بسته می‌ماند.','Complete Form A independently. Keep the answer guide closed until both forms are finished.')],
+  [p('مصاحبهٔ آزمایشی B','Mock interview B'),mockMinutes,p('فرم B را مستقل و قبل از دیدن پاسخ‌نامهٔ هر دو فرم حل کن.','Complete Form B independently before opening either answer guide.')],
+  [p('امتیازدهی، مرور و آماده‌سازی','Scoring, review and preparation'),70,p('دو فرم را امتیاز بده و خواندنی کوتاه را مرور و شاهد اجرای تازه را از پروژهٔ همین هفته آماده کن.','Score both forms, complete the short reading, and prepare the clean-run evidence from this week’s project.')],
  ]:[
   [p('نمونه و پیش‌بینی','Worked seed and prediction'),optional?20:60,p(readingTask[0]+' '+predict[0],readingTask[1]+' '+predict[1])],
   [p('پیاده‌سازی مستقل','Independent implementation'),optional?25:110,lab.task],
-  [p('آزمون و شاهد','Test and evidence'),optional?15:70,lab.expected],
+  [p('آزمون و شاهد','Test and evidence'),optional?15:50,lab.expected],
  ];
+ if(!project&&!lesson&&!optional&&plan.week!==24)steps.push([p('مصاحبهٔ مستقل','Independent interview'),interviewMinutes,p('مسئلهٔ مصاحبهٔ همین فعالیت را حل کن و شاهد را جدا ثبت کن.','Solve this activity’s interview question and save its evidence separately.')]);
  return {
   intro:project?[plan.project.goal,plan.project.contract,plan.project.failure]:lesson?[plan.concept,plan.choice,plan.failure]:[lab.task,lab.expected,lab.hint],
   objective:project?plan.project.done:lab.task,

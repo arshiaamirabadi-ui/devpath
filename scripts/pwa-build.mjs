@@ -2,7 +2,7 @@ import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 export function offlineBundle(mode){return {name:'devpath-offline-bundle',transformIndexHtml(html){return mode==='android'?html.replace('viewport-fit=cover','viewport-fit=contain'):html},closeBundle(){
- if(mode==='android')return;
+ if(mode==='android'||mode==='desktop')return;
  const root='dist';const walk=path=>readdirSync(path,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(join(path,entry.name)):[join(path,entry.name)]);
  const files=walk(root).filter(p=>!p.endsWith('sw.js')&&!p.endsWith('.map')),hash=createHash('sha256');for(const file of files)hash.update(readFileSync(file));const version=hash.digest('hex').slice(0,16);
  const urls=files.map(p=>'./'+relative(root,p).replaceAll('\\','/'));

@@ -1,0 +1,11 @@
+FROM python:3.13-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app.py migrate.py release_routes.py verify_release.py ./
+COPY migrations/ ./migrations/
+ARG SOURCE_COMMIT
+RUN python -c 'from pathlib import Path; import os, re; value = os.environ["SOURCE_COMMIT"]; assert re.fullmatch("[0-9a-f]{40}([0-9a-f]{24})?", value); Path("release-id.txt").write_text(value + "\n", encoding="ascii")'
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
+USER 10001:10001
+CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]

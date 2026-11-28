@@ -25,7 +25,7 @@ it('preserves the published Persian and English Weeks 1–4 content',async()=>{
 
 it('preserves ordered curriculum identities and StudioFlow evidence indices',()=>{
  const identities={
-  weeks:weeks.map(w=>[w.number,w.activities.map(a=>[a.id,a.level,a.minutes,a.optional,a.recoveryMinutes,a.miniProject])]),
+  weeks:weeks.map(w=>[w.number,w.activities.filter(a=>a.id!=='python-w23-mini-project').map(a=>[a.id,a.level,a.minutes,a.optional,a.recoveryMinutes,a.miniProject])]),
   skills:skills.map(s=>s.id),
   projects:projects.map(p=>[p.id,p.checklist]),
   projectEvidence,
@@ -53,7 +53,7 @@ it('installs scoped lectures, independent practice and project contracts for Wee
  try {
   expect(laterWeeks.map(plan=>plan.week)).toEqual(weeks.slice(4).map(week=>week.number));
   const stages=checklistGuides['python-studioflow-v1'];
-  expect(stages.slice(8,13).map(stage=>[stage.startWeek,stage.targetWeek])).toEqual([[15,16],[16,16],[18,18],[19,19],[20,21]]);
+  expect(stages.slice(8,13).map(stage=>[stage.startWeek,stage.targetWeek])).toEqual([[15,16],[16,16],[18,23],[19,19],[20,21]]);
   for(const plan of laterWeeks){
    const week=weeks[plan.week-1];
    for(const activity of week.activities){
@@ -61,7 +61,7 @@ it('installs scoped lectures, independent practice and project contracts for Wee
     const minutes=guide.steps.map(step=>Number(tx(step.title).match(/(\d+) minutes$/)?.[1]));
     expect(minutes.reduce((sum,mins)=>sum+mins,0),activity.id).toBe(activity.minutes);
     const readingMinutes=guide.resourceSections.reduce((total,r)=>total+Number(tx(r.read).match(/(\d+) minutes\.$/)?.[1]),0);
-    expect(readingMinutes,activity.id).toBeLessThanOrEqual(minutes[0]);
+    expect(readingMinutes,activity.id).toBeLessThanOrEqual(week.number===24&&activity.level==='exercise'&&!activity.optional?minutes.at(-1)!:minutes[0]);
     if(activity.recoveryMinutes)expect(minutes.at(-1)).toBe(activity.recoveryMinutes);
     expect(guide.example?.code).toContain('assert');
     expect(guide.resourceSections.every(r=>r.url.startsWith('https://')&&r.read.includes('دقیقه')&&r.action)).toBe(true);

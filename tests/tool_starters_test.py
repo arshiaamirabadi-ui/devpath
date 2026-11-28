@@ -85,6 +85,14 @@ class ToolStarterTest(unittest.TestCase):
         self.assertEqual(set(workflow["on"]), {"pull_request", "workflow_dispatch"})
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(workflow["jobs"]["build"]["needs"], "test")
+        build = next(step["run"] for step in workflow["jobs"]["build"]["steps"] if "run" in step)
+        for required in ("docker run", "docker save", "sha256sum", "release-id.txt"):
+            self.assertIn(required, build)
+        self.assertTrue(any("upload-artifact" in step.get("uses", "") for step in workflow["jobs"]["build"]["steps"]))
+        remote = yaml.safe_load((STARTERS.parent / "python-junior" / "compose.remote.yaml").read_text("utf-8"))
+        self.assertEqual(remote["services"]["api"]["image"], remote["services"]["migrate"]["image"])
+        self.assertIn("RELEASE_ID:?", remote["services"]["api"]["image"])
+        self.assertNotIn("ports", remote["services"]["db"])
         self.assertIn("python -m unittest discover -s tests", [s.get("run") for s in workflow["jobs"]["test"]["steps"]])
 
 

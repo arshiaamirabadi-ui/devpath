@@ -63,6 +63,8 @@ assert missing(["migration", "health", "test", "recovery"]) == ["report"]
 assert missing(required | {"video"}) == []
 `;
 
+const deploymentExample="from urllib.parse import urlsplit\n\ndef verified(release, observation):\n    url, status, seen_release, outside = observation\n    return (outside and urlsplit(url).scheme == \"https\"\n            and status == 200 and seen_release == release)\n\nassert verified(\"r7\", (\"https://studioflow.example/ready\", 200, \"r7\", True))\nassert not verified(\"r7\", (\"https://studioflow.example/ready\", 200, \"r6\", True))\nassert not verified(\"r7\", (\"http://localhost/ready\", 200, \"r7\", False))";
+
 export const block21:WeekPlan[]=[
  {
   week:21,
@@ -132,35 +134,41 @@ export const block21:WeekPlan[]=[
  },
  {
   week:23,
-  topic:p("مرز داده و fallback برای قابلیت اختیاری", "Data boundaries and fallback for an optional feature"),
-  prerequisite:p("کنترل دسترسی، telemetry، timeout و یادداشت ظرفیت.", "Access policy, telemetry, timeouts and the capacity note."),
-  concept:p("قابلیت مولد باید مرز داده و قرارداد خروجی صریح داشته باشد. پاسخ adapter بیرونی دادهٔ نامطمئن است و یک توصیهٔ نمایشی نباید مجوز نوشتن بگیرد.", "A generative feature needs explicit data and output boundaries. Adapter output is untrusted, and a display suggestion gets no write permission."),
-  choice:p("فقط پیشنهاد برچسب با فیلدهای ساختگی ارزیابی شود. پرچم پیش‌فرض خاموش، stub آفلاین و fallback «بدون پیشنهاد» کافی است.", "Evaluate label suggestions with synthetic fields. Use a disabled-by-default flag, an offline stub and a no-suggestion fallback."),
-  failure:p("timeout، خروجی خارج از enum و ورودی فاقد مجوز به هیچ پیشنهاد و هیچ نوشتنی منجر می‌شوند.", "Timeout, out-of-enum output and unauthorized inputs produce no suggestion and no write."),
-  explain:p("تابع فقط category را به stub می‌دهد. مقدار دوم از فهرست مجاز نیست. یک stub با TimeoutError اضافه کن و رفتار fallback را پیش‌بینی کن.", "The function passes only category to the stub. The second result is outside the enum. Add a stub raising TimeoutError and predict fallback."),
-  read:reading("OWASP LLM Prompt Injection Prevention Cheat Sheet", "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html",
-   p("فقط User Input Validation، Output Monitoring and Validation و Least Privilege در بخش دفاع را بخوان.", "Read the defensive “User Input Validation”, “Output Monitoring and Validation”, and “Least Privilege” sections only."),
-   p("جدول ورودی مجاز، خروجی مجاز، اعمال ممنوع و fallback تهیه کن.", "Build a table for allowed input, allowed output, disallowed actions and fallback.")),
+  topic:p("استقرار راه‌دور و تأیید نسخه", "Remote deployment and release verification"),
+  prerequisite:p("Compose هفتهٔ ۱۶، Linux و Nginx هفتهٔ ۱۷، گردش‌کار هفتهٔ ۱۸، telemetry و تمرین بازیابی هفتهٔ ۲۱.", "Week 16 Compose, Week 17 Linux and Nginx, Week 18 workflow, telemetry, and Week 21 recovery rehearsal."),
+  concept:p("استقرار آزمایشی یعنی artifact مشخص روی میزبان دیگر اجرا شود و کلاینت بیرونی بتواند نسخه و رفتار را تأیید کند.", "A training deployment runs an identified artifact on another host and lets an outside client verify release and behavior."),
+  choice:p("در محیط آموزشی با SSH و یک دامنهٔ آزمایشی پیش برو. account خاص زیرساخت لازم نیست. فقط HTTP/HTTPS لازم را روی reverse proxy منتشر کن و DB در شبکهٔ داخلی بماند.", "Use an SSH-accessible lab and a training hostname. Any suitable host works. Expose the required HTTP/HTTPS proxy ports and keep the database internal."),
+  failure:p("کلاینت ممکن است از یک میزبان یا نسخهٔ قدیمی پاسخ ۲۰۰ بگیرد. نام میزبان، نسخه، پاسخ seed و رخداد log را با هم تطبیق بده.", "An outside client may get HTTP 200 from a stale host or release. Correlate hostname, release, seeded behavior, and the server log."),
+  explain:p("کد فقط شرط پذیرش را مدل می‌کند. مقدار outside باید از اجرای واقعی روی کلاینت دوم مستند شود.", "The code models the acceptance gate. A real run from an outside client must substantiate the outside flag."),
+  read:reading("Docker Compose in production","https://docs.docker.com/compose/how-tos/production/",p("Modify your Compose file for production و Deploying changes را مطالعه کن.", "Read “Modify your Compose file for production” and “Deploying changes”."),p("سه تفاوت تنظیمات محیط محلی و راه‌دور را بنویس.", "List three differences between local and remote environment settings.")),
+  optionalReading:reading("OWASP LLM defensive output validation","https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html",p("فقط Output Monitoring and Validation", "Read only “Output Monitoring and Validation”."),p("فهرست برچسب مجاز را تعیین کن.", "Specify the allowed labels."),10),
   lesson:{
-   task:p("نمونه را اجرا؛ با flag خاموش assert کن stub فراخوانی نشده و با flag روشن enum را بسنج.", "Run the example. Check zero stub calls with the flag off and the allowed enum with it on."),
-   input:p("دستهٔ ساختگی، یادداشت حذف‌شدنی و دو پاسخ allowlisted یا نامعتبر.", "Synthetic category, excluded notes and two outputs, one allowed and one invalid."),
-   expected:p("فقط دسته انتقال می‌یابد؛ پاسخ نامعتبر None است؛ flag خاموش هیچ تماس ندارد.", "Only category is passed, invalid output yields None, and the disabled flag makes no call."),
-   hint:p("در تمرین offline، هزینه و latency سرویس واقعی را unknown گزارش کن.", "In the offline exercise, record real-provider latency and cost as unknown."),
-   code:example23,
+   task:p("شاهد انتشار را با نمونهٔ محلی پیش‌بینی و بررسی کن. سپس نام میزبان و طرح SSH/TLS آزمایشی را در runbook مشخص کن.", "Predict and check release evidence with the local model. Then specify the sandbox hostname and SSH/TLS plan in the runbook."),
+   input:p("یک نسخهٔ مشخص، گزارش اجرای محلی و یک پاسخ نمونه از ماشین دوم.", "One release identifier, an on-host result, and a sample response from a second machine."),
+   expected:p("فقط پاسخ HTTPS از خارج با نسخهٔ مورد انتظار، تحویل را مستند می‌کند.", "A matching release over HTTPS from an outside client documents the deployment."),
+   hint:p("پیش از انتقال artifact، وضعیت DNS، نشانی TLS و محل پشتیبان را با میزبان آزمایشی تطبیق بده.", "Verify DNS, the TLS hostname, and the backup location before transferring the artifact."),
+   code:deploymentExample,
   },
   exercise:{
-   task:p("یک stub زمان‌گذشته و ورودی خارج از scope پروژه بساز. assert کن خروجی و DB هیچ تغییری ندارند.", "Add a timing-out stub and an out-of-scope request. Assert no usable output and no database change."),
-   input:p("flag خاموش و روشن، هویت بی‌مجوز، enum نامعتبر، timeout و پاسخ معتبر.", "Flag off/on, denied identity, invalid enum, timeout and one valid output."),
-   expected:p("فقط حالت معتبر پیشنهاد نمایشی دارد؛ تماس نامجاز صفر و نوشتن در همهٔ حالت‌ها صفر.", "Only the valid case yields a display suggestion. Unauthorized calls and all writes remain zero."),
-   hint:p("ماتریس را با recorder مستقل و DB fixture کوچک بررسی کن.", "Check the matrix with a separate recorder and a small database fixture."),
+   task:p("گردش‌کار هفتهٔ ۱۸ را برای commit نهاییِ شامل کار هفته‌های ۱۹ تا ۲۲ دوباره اجرا کن. با SSH روی ماشین آموزشی، artifact تازه را بررسی و محیط را آماده کن. readiness محلی و smoke از ماشین دوم را جدا ثبت کن.", "Rerun the Week 18 workflow on the final commit after Weeks 19–22. Use SSH to prepare a training machine and verify that new artifact. Record local readiness and outside smoke separately."),
+   input:p("نسخه و SHA-256، تنظیمات محیط جدا، دادهٔ ساختگی و یک کلاینت خارج از ماشین میزبان.", "A release and its SHA-256, separate environment settings, synthetic data, and a client outside the host."),
+   expected:p("HTTPS معتبر، پاسخ ۲۰۰، نسخهٔ مورد انتظار، پاسخ API به seed و log مرتبط با همان آزمون.", "Valid HTTPS, HTTP 200, the expected release, a seeded API response, and a log correlated with the smoke check."),
+   hint:p("بدون میزبان یا کلاینت دوم، همین مسیر را محلی تمرین و آن را فقط تمرین محلی ثبت کن.", "If a remote host or second client is unavailable, rehearse locally and record local evidence only."),
+   code:deploymentExample,
+  },
+  optional:{
+   task:p("در ۶۰ دقیقه، یک stub آفلاین برای پیشنهاد برچسب فقط با دادهٔ ساختگی بررسی کن.", "Use 60 optional minutes to evaluate an offline label-suggestion stub with synthetic data."),
+   input:p("flag خاموش و روشن، enum مجاز، خروجی نامعتبر و timeout.", "Flag off/on, allowed enum, invalid output and timeout."),
+   expected:p("حالت نامعتبر بدون پیشنهاد و بدون نوشتن داده پایان می‌یابد.", "Rejected output gives no suggestion and writes no data."),
+   hint:p("هیچ‌کدام از داده‌های واقعی، سرویس بیرونی یا هزینه لازم نیست.", "Use only synthetic categories and the local stub."),
    code:example23,
   },
   project:{
-   goal:p("امکان‌سنجی آفلاین یک پیشنهاد اختیاری برای StudioFlow را تحویل بده.", "Deliver an offline feasibility assessment of an optional StudioFlow suggestion."),
-   contract:p("پیشنهاد صرفاً نمایشی، پیش‌فرض خاموش، داده ساختگی، enum و fallback مشخص. provider و هزینهٔ واقعی برای تحویل الزامی نیست.", "Use display-only output, default off, synthetic data, an enum and a fallback. A real provider and spend are optional."),
-   failure:p("وقتی ورودی یا پاسخ نامعتبر یا adapter کند است API عادی کار می‌کند؛ اثر روی رکوردها صفر.", "Ordinary API behavior continues through invalid inputs, invalid output and adapter timeouts. Rows remain unchanged."),
-   done:p("ماتریس آفلاین، علت حدود داده و تصمیم ادامه/توقف با دادهٔ نامعلوم provider ثبت شوند.", "Provide the offline matrix, justified data boundaries and a continue/stop decision that records provider unknowns."),
-   evidence:p("قرارداد، stub، نتایج تست و یادداشت تصمیم.", "Provide contract, stub, test results and decision note."),
+   goal:p("یک نسخهٔ آزمایشی StudioFlow را روی Linux راه‌دور مستقر و از بیرون بررسی کن.", "Deploy a training release of StudioFlow on remote Linux and verify it from outside."),
+   contract:p("Compose هفتهٔ ۱۶، reverse proxy و TLS هفتهٔ ۱۷، artifact آزموده‌شده از اجرای گردش‌کار هفتهٔ ۱۸ روی commit نهایی پس از هفتهٔ ۲۲، log هفتهٔ ۱۹ و نسخهٔ قبلی و پشتیبان آزمایش‌شدهٔ هفتهٔ ۲۱. یک VPS یا محیط آموزشی با SSH کافی است.", "Use Week 16 Compose, Week 17 reverse proxy and TLS, the tested artifact produced by rerunning the Week 18 workflow on the final post–Week 22 commit, Week 19 logs, and the previous release and tested Week 21 backup. A training VPS or a remote lab with SSH suffices."),
+   failure:p("در شکست smoke، پیش از تغییر image سازگاری schema جاری با نسخهٔ قبلی را بررسی کن. فقط برای schema سازگار به image قبلی برگرد. در حالت ناسازگار یا نامعلوم، تغییر image را متوقف کن و recovery هفتهٔ ۲۱ را در DB جدا با کنترل یکپارچگی اجرا کن.", "On smoke failure, check whether the current schema supports the previous image before switching. Roll back the image only for a compatible schema. For incompatible or unknown compatibility, stop and follow the Week 21 isolated restore and integrity checks."),
+   done:p("خروجی smoke از کلاینت بیرونی شامل URL HTTPS، نسخه، زمان و یک پاسخ seed باشد. پس از برگشت، نسخهٔ قبلی و سالم‌بودن دادهٔ تمرینی را دوباره از بیرون بررسی کن.", "Outside-client smoke evidence includes the HTTPS URL, release, timestamp, and a seeded response. After rollback, externally check the prior release and verify the practice data."),
+   evidence:p("شناسهٔ commit ثبت‌شده در image و SHA-256، فرمان و خروجی ماسک‌شدهٔ smoke از بیرون، شناسهٔ رخداد، نتیجهٔ rollback و شاهد restore در DB جدا.", "Provide the image-embedded commit ID and SHA-256, redacted outside smoke command and output, event ID, rollback result, and isolated database restore evidence."),
   },
  },
  {
@@ -185,10 +193,10 @@ export const block21:WeekPlan[]=[
    code:example24,
   },
   exercise:{
-   task:p("در پوشهٔ تازه راه‌اندازی، migration، smoke test و سناریوی rollback را با دادهٔ ساختگی تکرار کن.", "From a clean directory, repeat startup, migration, smoke testing and rollback with synthetic data."),
-   input:p("برچسب نسخهٔ محلی، env نمونه و یک مسیر اختلال قابل برگشت.", "A local version marker, example env and one reversible failure scenario."),
-   expected:p("همهٔ فرمان‌ها و نتایج به همان نسخه پیوند می‌خورند؛ نقص‌ها با مراحل بازتولید ثبت‌اند.", "Commands and outcomes correspond to one version. Record any gap with reproduction steps."),
-   hint:p("برای محیط تازه از DB و volume آموزشی جدا استفاده کن.", "Use a separate training database and volume for the clean run."),
+   task:p("هر دو فرم A و B را مستقل، زمان‌دار و پیش از بازکردن هر پاسخ‌نامه حل کن. پس از امتیازدهی فقط شاهد اجرای تازه‌ای را آماده کن که در پروژهٔ همین هفته دوباره استفاده می‌شود.", "Sit both timed forms independently before opening either answer guide. After scoring, prepare the clean-run evidence you will reuse in this week's project."),
+   input:p("دو فرم، معیارهای جدا و فرمان‌ها و خروجی تمرینی StudioFlow.", "Two forms, separate rubrics, and your StudioFlow run commands and outputs."),
+   expected:p("برای هر فرم امتیاز کل، کف هر بخش و علت رد یا قبول مشخص و شاهد اجرای تازه قابل انتقال به پروژه باشد.", "Record the total, each section floor, and acceptance or failure reason for each form. Reuse the clean-run evidence in the project."),
+   hint:p("پاسخ‌نامه را پس از هر دو فرم باز کن. برای ضعف بخشی، همان مهارت را تمرین کن.", "Open the answer guide after both forms. For a low section score, practice that specific skill."),
    code:example24,
   },
   project:{

@@ -111,8 +111,11 @@ jobs:
           adb shell input keyevent 82
           APK_UNDER_TEST="previous/DevPath-$PREVIOUS_VERSION.apk" bash scripts/android/smoke.sh
           mv android-smoke/launch.png android-smoke/previous-launch.png
+          python3 scripts/android/upgrade-note.py seed
           adb shell dumpsys package "$package" > android-smoke/previous-installed.txt
+          adb shell am force-stop "$package"
           APK_UNDER_TEST="candidate/DevPath-$VERSION.apk" bash scripts/android/smoke.sh
+          python3 scripts/android/upgrade-note.py verify
           adb shell dumpsys package "$package" > android-smoke/candidate-installed.txt
           grep -F "versionName=$VERSION" android-smoke/candidate-installed.txt
           previous_install=$(grep -m1 'firstInstallTime=' android-smoke/previous-installed.txt)

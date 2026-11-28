@@ -26,6 +26,6 @@ export interface LessonGuide {
 }
 export interface ChecklistGuide {
  why:string;steps:string[];verify:string;lessonIds:string[];
- stageTitle?:string;objective?:string;prerequisites?:string[];startWeek?:number;targetWeek?:number;
+ stageTitle?:string;displayTitle?:string;objective?:string;prerequisites?:string[];startWeek?:number;targetWeek?:number;
  completionCriteria?:string;evidence?:string[];
 }

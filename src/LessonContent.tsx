@@ -4,6 +4,7 @@ import { BookOpen, Library, ListChecks, Code2, Target, CheckCircle2, TriangleAle
 import { LessonHeading } from "./ui";
 import { lessonGuides } from "./lessons";
 import { resources, weeks } from "./content";
+import JuniorGuide from "./JuniorGuide";
 registerEnglishEntries([
  ["توانایی‌هایی که باید بسازی","Skills you should build"],["موضوع‌های این درس","Topics in this lesson"],
  ["کاربرد در Backend","Backend application"],["کاربرد در StudioFlow","StudioFlow application"],
@@ -68,6 +69,7 @@ export default function LessonContent({
     <h3>{tx("تغییر و آزمون مستقل")}</h3><p>{tx(starter.practice)}</p>
   </div>}
   <div data-section="exercise" className="lesson-section exercise-box"><LessonHeading compact={compact} icon={Target} tone="violet">{tx("تمرین همین درس")}</LessonHeading><p>{tx(guide.exercise.task)}</p><dl><dt>{tx("ورودی یا سناریوی نمونه")}</dt><dd dir="auto">{tx(guide.exercise.input)}</dd><dt>{tx("خروجی و رفتار مورد انتظار")}</dt><dd dir="auto">{tx(guide.exercise.expected)}</dd>{tx(guide.deliverable&&<><dt>{tx("خروجی قابل تحویل")}</dt><dd>{tx(guide.deliverable)}</dd></>)}<dt>{tx("معیار تکمیل")}</dt><dd>{tx(guide.checks[0])}</dd></dl><details><summary>{tx("اگر گیر کردم، از کجا شروع کنم؟")}</summary><p>{tx(guide.exercise.hint)}</p></details></div>
+  {!compact && activity && <JuniorGuide activity={activity}/>}
   <div className="lesson-section" data-section="completion"><LessonHeading compact={compact} icon={CheckCircle2} tone="blue">{tx("از کجا بفهمم درس را انجام داده‌ام؟")}</LessonHeading><ul>{tx(guide.checks.map((c, i) => <li key={i}>{tx(c)}</li>))}</ul><p className="muted">{tx("شاهد کار را در یادداشت یا لینک خروجی ثبت کن؛ مطالعه، تمرین و توانایی توضیح را جدا علامت بزن.")}</p></div>
   <div className="lesson-section lesson-pitfalls"><LessonHeading compact={compact} icon={TriangleAlert} tone="amber">{tx("اشتباه‌های رایج")}</LessonHeading><ul>{tx(guide.pitfalls.map((p, i) => <li key={i}>{tx(p)}</li>))}</ul></div>
   <small className="supplement">{tx("پیشنهاد تکمیلی: توضیح آموزشی و جزئیات اجرای درس برای عملی‌کردن رودمپ نوشته شده‌اند؛ زمان این راهنما داخل همان زمان فعالیت است.")}</small>

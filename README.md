@@ -7,7 +7,7 @@ DevPath is a Persian/English learning planner. Its six-month course prepares for
 - 24 sequential weeks at about 15 hours each (360 required hours).
 - Each week has lessons, focused exercises, and exactly one Weekly Main Project. Every main project extends StudioFlow.
 - Optional lesson mini-projects are kept outside the required weekly time budget.
-- The initial StudioFlow MVP covers users, projects, tasks and assignment, authentication and authorization, comments, and activity history. File handling is metadata only.
+- StudioFlow starts with a Project/Task CLI. Weeks 6–7 cover the GET and POST API contract. Week 8 adds a Project/Task PostgreSQL schema. User identity and ownership come with authentication, followed by project-scoped read, edit and invite permissions, activity history, report jobs and the deployment exercise.
 - FastAPI is the primary framework. Django and Django REST Framework appear as a short secondary comparison. Redis, Celery/RabbitMQ, Docker, CI/CD, Linux/Nginx, cloud basics, OpenTelemetry, and one bounded optional AI feature arrive after their prerequisites.
 - In the fourth week of each month, 120 minutes of the 300-minute main-project block are reserved for reviewing/catching up on earlier outcomes, leaving 180 minutes for that week's product slice. This stays inside the 900-minute weekly total; skipped weeks remain accessible.
 

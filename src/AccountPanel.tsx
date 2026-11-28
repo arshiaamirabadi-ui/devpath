@@ -11,6 +11,10 @@ export default function AccountPanel(){
  const {account,configured,sync,login,emailAuth,logout,retry,resolve,guest,importGuest}=useStore();
  const [mode,setMode]=useState<'signIn'|'signUp'|'reset'>('signIn');
  const [preview,setPreview]=useState<PersonalState|null>(null),[message,setMessage]=useState(''),[confirmLogout,setConfirmLogout]=useState(false);
+ if(import.meta.env.MODE==='desktop')return <section className="panel account-panel" aria-labelledby="account-title">
+  <h2 id="account-title">{text('پیشرفت در نسخهٔ ویندوز','Progress on Windows')}</h2>
+  <p>{text('پیشرفت ویندوز روی همین دستگاه و جدا از مرورگر ذخیره می‌شود. برای انتقال، از سایت یا اندروید خروجی JSON بگیر و در بخش بازیابی همین صفحه وارد کن.','Windows progress is saved on this device in a separate workspace. To transfer progress, export JSON from the website or Android and restore it on this page.')}</p>
+ </section>;
  const signedIn=!!account.user,conflicts=Object.entries(sync.conflicts);
  const nativeGoogleMissing=Capacitor.isNativePlatform()&&!Capacitor.isPluginAvailable('FirebaseAuthentication');
  const showGuest=()=>{try{setPreview(guest());setMessage('')}catch{setMessage(text('داده مهمان خوانده نشد. ابتدا از نسخه فعلی پشتیبان بگیر.','Guest data could not be read. Back up the current workspace first.'))}};
