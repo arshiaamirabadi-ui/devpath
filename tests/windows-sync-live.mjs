@@ -26,9 +26,11 @@ const cleanup = async () => {
   assert.equal(response.ok,true,'List synthetic records for cleanup');
   const {documents=[]}= await response.json();
   for(const doc of documents) {
-   assert.match(doc.name,/\/records\/notes~/,'Only notes may be written in this production test');
-   const result=await fetch('https://firestore.googleapis.com/v1/'+doc.name,{method:'PATCH',headers,body:JSON.stringify({fields:{value:{nullValue:null}}})});
-   assert.equal(result.ok,true,'Clear synthetic note');
+   if (/\/records\/settings~/.test(doc.name)) continue;
+   const value=/\/records\/lastActivity~value$/.test(doc.name)?{stringValue:'""'}:{nullValue:null};
+   assert.match(doc.name,/\/records\/(notes~|activities~|lastActivity~value$)/,'Cleanup only touches synthetic fixture records');
+   const result=await fetch('https://firestore.googleapis.com/v1/'+doc.name,{method:'PATCH',headers,body:JSON.stringify({fields:{value}})});
+   assert.equal(result.ok,true,'Clear synthetic record');
   }
  } finally { await auth('delete',{idToken:fixture.idToken}); }
 };
@@ -65,7 +67,27 @@ try {
  await expectNote(web,winText);
  await note(web,webText);
  await expectNote(windows,webText);
- console.log('PASS Windows application and public DevPath website synchronized Firebase notes in both directions.');
+ const lesson='activity/python-w08-exercises';
+ const activityState=page=>page.getByRole('combobox',{name:'وضعیت فعالیت',exact:true});
+ const expectState=(page,value)=>page.waitForFunction(expected=>
+  Array.from(document.querySelectorAll('select')).some(select=>
+   Array.from(select.options).some(option=>option.value==='doing')&&select.value===expected
+  ),value,{timeout:45000});
+ await Promise.all([windows.goto(local+lesson),web.goto(site+lesson)]);
+ await activityState(windows).selectOption('done');
+ await expectState(web,'done');
+ await activityState(web).selectOption('doing');
+ await expectState(windows,'doing');
+
+ const offlineText='Windows offline sync verification note';
+ await Promise.all([windows.goto(local+'notes'),web.goto(site+'notes')]);
+ await desktop.context().setOffline(true);
+ await note(windows,offlineText);
+ await expectNote(windows,offlineText);
+ assert.equal(await web.getByText(offlineText,{exact:true}).count(),0);
+ await desktop.context().setOffline(false);
+ await expectNote(web,offlineText);
+ console.log('PASS Windows application and public DevPath website synchronized notes and activity progress in both directions and submitted an offline note after reconnecting.');
 } finally {
  await Promise.allSettled([desktop?.close(),browser?.close()]);
  await cleanup();
