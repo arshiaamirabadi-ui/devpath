@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+const { version } = JSON.parse(await readFile(join(root, 'desktop', 'package.json'), 'utf8'));
 const releases = join(root, 'releases', 'windows-v' + version);
 const evidence = await mkdtemp(join(releases, 'smoke-'));
 const profile = join(evidence, 'profile');
@@ -24,6 +24,7 @@ const activity = 'python-w08-exercises';
 const route = name => origin + '#/' + name;
 const note = 'Windows smoke — synthetic progress';
 const errors = [];
+const installer = join(releases, 'DevPath-Setup-x64-' + version + '.exe');
 let desktop;
 let page;
 
@@ -45,6 +46,12 @@ const launch = async (binary, expectedVersion = version) => {
   assert.equal(await page.evaluate(() => location.origin), 'devpath://workspace');
   assert.equal(await page.evaluate(() => typeof require), 'undefined');
 };
+
+function runInstaller(binary, args) {
+  const result = spawnSync(binary, args, { windowsHide: true, windowsVerbatimArguments: true, stdio: 'inherit', timeout: 120000 });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0);
+}
 
 try {
   const previousZip = process.env.DEVPATH_PREVIOUS_WINDOWS_ZIP;
@@ -98,7 +105,8 @@ try {
   await page.goto(route('activity/' + activity));
 
   await page.goto(route('settings'));
-  await page.getByRole('heading', { name: 'Progress on Windows', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Account and device sync', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Sign in with email', exact: true }).waitFor();
   const backup = join(evidence, 'backup.json');
   await desktop.evaluate(({ session }, destination) => {
     session.defaultSession.prependOnceListener('will-download', (_event, item) => item.setSavePath(destination));
@@ -144,9 +152,68 @@ try {
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rahgo.personal.v1'))), state);
     console.log('PASS: previous ZIP → candidate ZIP → previous ZIP with one synthetic profile.');
   }
+  if (process.env.DEVPATH_TEST_INSTALLER === '1') {
+    await desktop.close();
+    desktop = undefined;
+    const directory = join(evidence, 'DevPath Installed');
+    runInstaller(installer, ['/S', '/D=' + directory]);
+    const installedExe = join(directory, 'DevPath.exe');
+    const uninstall = join(directory, 'Uninstall.exe');
+    try {
+      await launch(installedExe);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rahgo.personal.v1'))), state);
+      await page.goto(route('settings'));
+      await page.getByRole('button', { name: 'Sign in with email', exact: true }).waitFor();
+      if (process.env.DEVPATH_TEST_AUTH === '1') {
+        await verifyEmailSignIn();
+      }
+    } finally {
+      if (desktop) await desktop.close();
+      desktop = undefined;
+      runInstaller(uninstall, ['/S', '_?=' + directory]);
+    }
+    await assert.rejects(access(installedExe), { code: 'ENOENT' });
+    await launch(executable);
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rahgo.personal.v1'))), state);
+    console.log('PASS: install, launch, uninstall and reuse the same guest profile from the portable app.');
+  }
   assert.deepEqual(errors, []);
   console.log('PASS: packaged x64, Persian and English, offline reload, JSON export/restore, invalid backup rejection, and progress after closing and relaunching from another folder.');
   console.log('Evidence: ' + evidence);
 } finally {
   if (desktop) await desktop.close().catch(() => {});
+}
+
+async function verifyEmailSignIn() {
+  const account = page.locator('.account-panel');
+  const email = `windows-smoke-${Date.now()}@example.test`;
+  const password = 'DevPath-local-test-123!';
+  const signIn = account.getByRole('button', { name: 'Sign in with email', exact: true });
+
+  // Map Auth requests to the local emulator. All other cloud requests are blocked for this test.
+  const context = desktop.context();
+  await context.route('https://firestore.googleapis.com/**', request => request.abort());
+  await context.route('https://identitytoolkit.googleapis.com/**', async route => {
+    const url = new URL(route.request().url());
+    const body = route.request().postData();
+    const result = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com' + url.pathname + url.search, {
+      method: route.request().method(), headers: { 'Content-Type': 'application/json' }, body: body ?? undefined,
+    });
+    await route.fulfill({ status: result.status, contentType: 'application/json', body: await result.text() });
+  });
+  await account.getByRole('button', { name: 'Create a new account', exact: true }).click();
+  await account.getByLabel('Email', { exact: true }).fill(email);
+  await account.getByLabel('Password', { exact: true }).fill(password);
+  await account.getByRole('button', { name: 'Create email account', exact: true }).click();
+  const signOut = account.getByRole('button', { name: 'Sign out', exact: true });
+  await signOut.waitFor();
+  await account.getByText(email, { exact: true }).waitFor();
+  await signOut.click();
+  await signIn.waitFor();
+  await account.getByLabel('Email', { exact: true }).fill(email);
+  await account.getByLabel('Password', { exact: true }).fill(password);
+  await signIn.click();
+  await signOut.waitFor();
+  await account.getByText(email, { exact: true }).waitFor();
+  console.log('PASS: create account, sign out, and sign back in through the Firebase Auth emulator inside the installed Windows app.');
 }

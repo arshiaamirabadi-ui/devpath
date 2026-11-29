@@ -2,22 +2,22 @@ import { packager } from '@electron/packager';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { access, copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { access, copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const source = dirname(fileURLToPath(import.meta.url));
 const root = dirname(source);
-const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-const { config } = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'));
+const { version, config } = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'));
 if (process.platform !== 'win32') throw new Error('Run Windows packaging on Windows.');
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid DevPath version.');
 
 const releases = join(root, 'releases', 'windows-v' + version);
 await mkdir(releases, { recursive: true });
 const archive = join(releases, 'DevPath-Windows-x64-' + version + '.zip');
+const installer = join(releases, 'DevPath-Setup-x64-' + version + '.exe');
 const executableBundle = join(releases, 'DevPath-win32-x64');
-for (const path of [archive, executableBundle, archive + '.sha256']) {
+for (const path of [archive, executableBundle, archive + '.sha256', installer, installer + '.sha256']) {
   const exists = await access(path).then(() => true, error => {
     if (error.code === 'ENOENT') return false;
     throw error;
@@ -65,12 +65,23 @@ try {
   await copyFile(join(source, 'README.md'), join(bundle, 'README.md'));
 
   const zipped = join(scratch, basename(archive));
+  const setup = join(scratch, basename(installer));
+  const uninstallFiles = join(scratch, 'uninstall-files.nsh');
+  await writeFile(uninstallFiles, (await uninstallCommands(bundle, bundle)).join('\n') + '\n');
+  run(process.env.DEVPATH_MAKENSIS || 'makensis.exe', [
+    '/V2', '/DVERSION=' + version, '/DBUNDLE=' + bundle, '/DOUTPUT=' + setup,
+    '/DICON=' + icon, '/DUNINSTALL_FILES=' + uninstallFiles, join(source, 'installer.nsi'),
+  ], root);
   run('tar.exe', ['-a', '-cf', zipped, '-C', scratch, basename(bundle)], root);
-  await writeFile(join(scratch, basename(archive) + '.sha256'), await sha256(zipped) + '  ' + basename(archive) + '\n');
+  for (const output of [zipped, setup]) {
+    await writeFile(output + '.sha256', await sha256(output) + '  ' + basename(output) + '\n');
+  }
   await rename(bundle, executableBundle);
   await rename(zipped, archive);
-  await rename(join(scratch, basename(archive) + '.sha256'), archive + '.sha256');
-  console.log(archive);
+  await rename(setup, installer);
+  await rename(zipped + '.sha256', archive + '.sha256');
+  await rename(setup + '.sha256', installer + '.sha256');
+  console.log(installer);
 } finally {
   await rm(scratch, { recursive: true, force: true, maxRetries: 3 });
 }
@@ -79,6 +90,20 @@ async function sha256(file) {
   const digest = createHash('sha256');
   for await (const chunk of createReadStream(file)) digest.update(chunk);
   return digest.digest('hex');
+}
+
+async function uninstallCommands(bundle, folder) {
+  const commands = [];
+  for (const entry of await readdir(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    const target = relative(bundle, path);
+    if (!/^[A-Za-z0-9_. \\-]+$/.test(target)) throw new Error('Unsupported installer filename: ' + target);
+    if (entry.isDirectory()) {
+      commands.push(...await uninstallCommands(bundle, path), 'RMDir "$INSTDIR\\' + target + '"');
+    } else if (entry.isFile()) commands.push('Delete "$INSTDIR\\' + target + '"');
+    else throw new Error('Unsupported installer file type: ' + target);
+  }
+  return commands;
 }
 
 function run(command, args, cwd) {

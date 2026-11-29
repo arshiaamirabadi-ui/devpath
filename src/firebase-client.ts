@@ -6,7 +6,7 @@ import {firebaseConfig} from './firebase-config';
 import {recordParts,type Records} from './sync-model';
 import type {CloudPort} from './sync-engine';
 
-const app=getApps()[0]??initializeApp(firebaseConfig),auth=Capacitor.isNativePlatform()?initializeAuth(app,{persistence:indexedDBLocalPersistence}):getAuth(app),db=getFirestore(app);
+const app=getApps()[0]??initializeApp(firebaseConfig),auth=(Capacitor.isNativePlatform()||import.meta.env.MODE==='desktop')?initializeAuth(app,{persistence:indexedDBLocalPersistence}):getAuth(app),db=getFirestore(app);
 if(import.meta.env.DEV&&import.meta.env.VITE_FIREBASE_USE_EMULATORS==='true'){
  if(!firebaseConfig.projectId.startsWith('demo-'))throw new Error('Emulators require a demo project id');
  connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080);
