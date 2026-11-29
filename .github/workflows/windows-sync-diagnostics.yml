@@ -27,6 +27,57 @@ jobs:
             printf 'Sign-in HTTP %s\n' "$status"
             jq -r '.error.message' response.json
           done
+      - name: Verify real Firebase sync transport with an isolated test account
+        shell: bash
+        run: |
+          set -euo pipefail
+          key=$(grep -oE 'AIza[[:alnum:]_-]+' src/firebase-config.ts | head -1)
+          auth='https://identitytoolkit.googleapis.com/v1/accounts:'
+          email="devpath-windows-sync-$(openssl rand -hex 12)@example.test"
+          password="Qa-$(openssl rand -hex 24)!"
+          echo "::add-mask::$password"
+          credential=$(jq -nc --arg email "$email" --arg password "$password" '{email:$email,password:$password,returnSecureToken:true}')
+          post_auth() {
+            curl -fsS --max-time 20 -H 'Content-Type: application/json' --data "$2" "$auth$1?key=$key"
+          }
+          token=$(post_auth signUp "$credential" | jq -er '.idToken')
+          echo "::add-mask::$token"
+          document=''
+          cleanup() {
+            status=$?
+            if [[ -n "$document" ]]; then
+              curl -fsS --max-time 20 -X PATCH -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+                --data '{"fields":{"value":{"nullValue":null}}}' "$document" >/dev/null || status=1
+            fi
+            post_auth delete "$(jq -nc --arg token "$token" '{idToken:$token}')" >/dev/null || status=1
+            exit "$status"
+          }
+          trap cleanup EXIT
+          desktop=$(post_auth signInWithPassword "$credential")
+          browser=$(post_auth signInWithPassword "$credential")
+          uid=$(jq -er '.localId' <<< "$desktop")
+          test "$uid" = "$(jq -er '.localId' <<< "$browser")"
+          [[ "$uid" =~ ^[A-Za-z0-9_-]+$ ]]
+          desktop_token=$(jq -er '.idToken' <<< "$desktop")
+          browser_token=$(jq -er '.idToken' <<< "$browser")
+          echo "::add-mask::$desktop_token"
+          echo "::add-mask::$browser_token"
+          document="https://firestore.googleapis.com/v1/projects/devpath-e0b3c/databases/(default)/documents/users/$uid/records/notes~windows-sync-qa"
+          write_note() {
+            local value
+            value=$(jq -nc --arg text "$2" '{id:"windows-sync-qa",target:"general",text:$text,updatedAt:"2026-11-29T00:00:00Z"}')
+            curl -fsS --max-time 20 -X PATCH -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
+              --data "$(jq -nc --arg value "$value" '{fields:{value:{stringValue:$value}}}')" "$document" >/dev/null
+          }
+          read_note() {
+            curl -fsS --max-time 20 -H "Authorization: Bearer $1" "$document" \
+              | jq -er '.fields.value.stringValue | fromjson | .text'
+          }
+          write_note "$desktop_token" 'synthetic from desktop session'
+          test "$(read_note "$browser_token")" = 'synthetic from desktop session'
+          write_note "$browser_token" 'synthetic from browser session'
+          test "$(read_note "$desktop_token")" = 'synthetic from browser session'
+          echo 'PASS live Firebase email auth and bidirectional Firestore access across separate sessions.'
       - name: Retrieve official Firebase Firestore emulator
         if: always()
         run: |
