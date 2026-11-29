@@ -91,3 +91,39 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
+  windows-live:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Verify DevPath Windows against the public website
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $version='45.5.0'
+          $name="electron-v$version-win32-x64.zip"
+          $folder=Join-Path $env:RUNNER_TEMP 'electron-test'
+          New-Item -ItemType Directory -Path $folder -Force | Out-Null
+          $archive=Join-Path $folder $name
+          $checksums=Join-Path $folder 'SHASUMS256.txt'
+          $upstream="https://github.com/electron/electron/releases/download/v$version"
+          Invoke-WebRequest "$upstream/$name" -OutFile $archive
+          Invoke-WebRequest "$upstream/SHASUMS256.txt" -OutFile $checksums
+          $expected=((Select-String -Path $checksums -SimpleMatch $name).Line -split '\s+')[0]
+          if ((Get-FileHash $archive).Hash -ne $expected) { throw 'Electron SHA-256 mismatch' }
+          $runtime=Join-Path $folder 'runtime'
+          Expand-Archive -LiteralPath $archive -DestinationPath $runtime
+          $app=Join-Path $runtime 'resources/app'
+          New-Item -ItemType Directory -Path $app -Force | Out-Null
+          Copy-Item -LiteralPath 'desktop/main.cjs' -Destination $app
+          '{"name":"devpath","productName":"DevPath","version":"1.1.4","main":"main.cjs"}' | Set-Content -Encoding utf8NoBOM (Join-Path $app 'package.json')
+          npm run build -- --mode desktop --outDir (Join-Path $app 'renderer')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:DEVPATH_QA_ELECTRON=Join-Path $runtime 'electron.exe'
+          node tests/windows-sync-live.mjs
+          exit $LASTEXITCODE
