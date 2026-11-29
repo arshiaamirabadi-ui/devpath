@@ -1,6 +1,6 @@
 import {useEffect,useId,useRef,useState,type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
-import {Code2,UserRound,X,type LucideIcon} from 'lucide-react';
+import {UserRound,X,type LucideIcon} from 'lucide-react';
 import {Link,Meter} from './components';
 import {tx,registerEnglishEntries} from './locale';
 import {useStore} from './store';
@@ -35,7 +35,7 @@ export default function Sidebar({items,route,open,collapsed,mobile,progress,onCl
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}
  };
  return <aside ref={ref} id="learning-sidebar" className={'sidebar '+(open?'is-open':'')} aria-label={tx('ناوبری اصلی')} role={mobile&&open?'dialog':undefined} aria-modal={mobile&&open?true:undefined} inert={mobile&&!open} onKeyDown={keyboard}>
-  <div className="sidebar-header"><Link to="" className="brand" aria-label="DevPath" onClick={onNavigate}><span className="brand-symbol"><Code2 size={25}/></span><span className="brand-label">DevPath<small>{tx('هر روز، یک قدم جلوتر')}</small></span></Link><button className="mobile-close" aria-label={tx('بستن منو')} onClick={onClose}><X size={20}/></button></div>
+  <div className="sidebar-header"><Link to="" className="brand" aria-label="DevPath" onClick={onNavigate}><img className="brand-logo" src={import.meta.env.BASE_URL+'icons/devpath-192.png'} alt="" width={40} height={40}/><span className="brand-label">DevPath<small>{tx('هر روز، یک قدم جلوتر')}</small></span></Link><button className="mobile-close" aria-label={tx('بستن منو')} onClick={onClose}><X size={20}/></button></div>
   <div className="workspace-label">{tx('فضای یادگیری من')}</div>
   <nav className="sidebar-nav" aria-label={tx('ناوبری اصلی')}>{items.map((item,index)=>{
    const path=item[0],active=route===path||(path==='roadmap'&&route.startsWith('week/'))||(path==='skills'&&route.startsWith('skill/'));

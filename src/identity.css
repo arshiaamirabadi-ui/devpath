@@ -131,7 +131,8 @@ main[data-page=guide]>.panel:not(.guide-section) { background: linear-gradient(1
 
 /* Equal side columns keep the wordmark at the exact center of the header. */
 .topbar { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 16px; }
-.header-brand { font-size: 22px; font-weight: 700; line-height: 1.5; color: var(--text); letter-spacing: -.4px; justify-self: center; }
+.header-brand { display: inline-flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; line-height: 1.5; color: var(--text); letter-spacing: -.4px; justify-self: center; }
+.header-brand img { display: block; flex-shrink: 0; }
 .header-brand:hover { color: var(--tone-blue); }
 .topbar .breadcrumb { min-width: 0; overflow: hidden; }
 .topbar .breadcrumb>strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
