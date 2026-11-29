@@ -1,0 +1,42 @@
+name: Windows sync diagnostics
+on:
+  push:
+    branches: [qa/windows-sync-emulator]
+permissions:
+  contents: read
+jobs:
+  firebase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare Firebase production responses for both app origins
+        shell: bash
+        run: |
+          set -euo pipefail
+          key=$(grep -oE 'AIza[[:alnum:]_-]+' src/firebase-config.ts | head -1)
+          endpoint="https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$key"
+          for origin in https://arshiaamirabadi-ui.github.io devpath://workspace; do
+            printf '%s ' "$origin"
+            curl -sS --max-time 20 --output /dev/null --dump-header - -X OPTIONS \
+              -H "Origin: $origin" -H 'Access-Control-Request-Method: POST' \
+              -H 'Access-Control-Request-Headers: content-type,x-client-version' "$endpoint" \
+              | grep -Ei '^HTTP/|^access-control-allow-origin:'
+            status=$(curl -sS --max-time 20 --output response.json --write-out '%{http_code}' \
+              -H "Origin: $origin" -H 'Content-Type: application/json' \
+              --data '{"email":"devpath-sync-qa-absent@example.test","password":"Invalid-Test-Only-123","returnSecureToken":true}' "$endpoint")
+            printf 'Sign-in HTTP %s\n' "$status"
+            jq -r '.error.message' response.json
+          done
+      - name: Retrieve official Firebase Firestore emulator
+        if: always()
+        run: |
+          curl --fail --location --retry 3 --silent --show-error --output cloud-firestore-emulator-v1.22.0.jar https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar
+          echo '9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c  cloud-firestore-emulator-v1.22.0.jar' | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-firestore-emulator
+          path: cloud-firestore-emulator-v1.22.0.jar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
