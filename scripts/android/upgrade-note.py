@@ -17,8 +17,15 @@ def adb(*arguments):
 
 
 def hierarchy():
-    adb("shell", "uiautomator", "dump", UI_PATH)
-    return ElementTree.fromstring(adb("shell", "cat", UI_PATH))
+    for attempt in range(6):
+        try:
+            adb("shell", "rm", "-f", UI_PATH)
+            adb("shell", "uiautomator", "dump", UI_PATH)
+            return ElementTree.fromstring(adb("shell", "cat", UI_PATH))
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ElementTree.ParseError):
+            if attempt == 5:
+                raise
+            time.sleep(2)
 
 
 def bounds(node):
@@ -40,6 +47,7 @@ def find(label, *, scroll=False):
             adb("shell", "input", "swipe", x, str(height * 3 // 4), x, str(height // 3), "380")
         else:
             time.sleep(1)
+    Path("android-smoke/last-note-ui.xml").write_text(ElementTree.tostring(tree, encoding="unicode"), encoding="utf-8")
     raise RuntimeError(f"Could not find {label!r} in the emulator UI")
 
 
